@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Weverton Abreu | Consultoria & Negócios Imobiliários</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Cormorant Garamond (Luxo Arquitetônico) & Plus Jakarta Sans (UI Moderna) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#090A0D',
+                        charcoal: '#12151C',
+                        gold: {
+                            light: '#F3E5AB',
+                            DEFAULT: '#D4AF37',
+                            champagne: '#C5A059',
+                            dark: '#8C6D2E',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --mouse-x: 50%;
+            --mouse-y: 30%;
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #090A0D;
+            color: #F8FAFC;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            min-height: 100dvh;
+            margin: 0;
+        }
+
+        /* Canvas de partículas arquitetônicas no fundo */
+        #ambient-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Luz ambiente dinâmica que segue o toque/cursor */
+        .ambient-spotlight {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(
+                550px circle at var(--mouse-x) var(--mouse-y),
+                rgba(212, 175, 55, 0.11),
+                rgba(197, 160, 89, 0.03) 40%,
+                transparent 75%
+            );
+            transition: background 0.15s ease-out;
+        }
+
+        /* Grade arquitetônica sutil no fundo */
+        .architectural-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-size: 44px 44px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+        }
+
+        /* Animações de Entrada Coreografadas (Staggered Reveal) */
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(24px) scale(0.98);
+            filter: blur(6px);
+            animation: luxuryReveal 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.24s; }
+        .delay-3 { animation-delay: 0.38s; }
+        .delay-4 { animation-delay: 0.52s; }
+        .delay-5 { animation-delay: 0.66s; }
+
+        @keyframes luxuryReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        /* Container 3D da Foto 16:9 */
+        .photo-tilt-wrapper {
+            perspective: 1100px;
+        }
+
+        .photo-card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+            will-change: transform;
+        }
+
+        /* Reflexo de luz passando sobre a foto */
+        .photo-glare {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                115deg,
+                transparent 20%,
+                rgba(255, 255, 255, 0.14) 48%,
+                rgba(212, 175, 55, 0.18) 52%,
+                transparent 80%
+            );
+            transform: translateX(-100%);
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .photo-card-3d:hover .photo-glare,
+        .photo-card-3d.is-tilting .photo-glare {
+            transform: translateX(100%);
+        }
+
+        /* Vidro Fosco Premium (Glassmorphism) */
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(22, 26, 35, 0.72), rgba(12, 14, 19, 0.85));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(212, 175, 55, 0.18);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Botão Principal WhatsApp com Shimmer Contínuo e Brilho Dourado/Esmeralda */
+        .whatsapp-cta {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #161B22 0%, #0E1217 100%);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            box-shadow: 
+                0 12px 32px -6px rgba(0, 0, 0, 0.8),
+                0 0 24px -4px rgba(212, 175, 55, 0.22),
+                inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+        }
+
+        .whatsapp-cta:hover {
+            transform: translateY(-3px) scale(1.01);
+            border-color: rgba(212, 175, 55, 0.85);
+            box-shadow: 
+                0 18px 38px -6px rgba(0, 0, 0, 0.9),
+                0 0 32px -2px rgba(212, 175, 55, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .whatsapp-cta:active {
+            transform: scale(0.98);
+        }
+
+        /* Feixe de brilho automático no botão */
+        .whatsapp-cta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 75%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(212, 175, 55, 0.16),
+                rgba(255, 255, 255, 0.22),
+                rgba(212, 175, 55, 0.16),
+                transparent
+            );
+            transform: skewX(-22deg);
+            animation: shimmerSweep 4.2s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes shimmerSweep {
+            0%, 45% { left: -120%; }
+            100% { left: 160%; }
+        }
+
+        /* Onda de clique (Ripple) */
+        .ripple-wave {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(212, 175, 55, 0.35);
+            transform: scale(0);
+            animation: rippleEffect 0.65s linear;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Pills de Especialidades Interativas */
+        .pillar-chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pillar-chip:hover,
+        .pillar-chip.active {
+            background: rgba(212, 175, 55, 0.12);
+            border-color: rgba(212, 175, 55, 0.45);
+            transform: translateY(-2px);
+        }
+
+        /* Texto com gradiente metálico dourado */
+        .text-gold-gradient {
+            background: linear-gradient(135deg, #F5E6B8 0%, #D4AF37 50%, #B48A3E 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center selection:bg-gold/30 selection:text-gold-light">
+
+    <!-- Camadas de Fundo Vivo -->
+    <div class="architectural-grid"></div>
+    <canvas id="ambient-canvas"></canvas>
+    <div class="ambient-spotlight" id="spotlight"></div>
+
+    <!-- Container Principal Mobile-First (Vertical Elegante) -->
+    <main class="relative z-10 w-full max-w-[430px] min-h-[100dvh] sm:min-h-0 sm:my-8 px-5 py-7 flex flex-col justify-between sm:rounded-[32px] sm:glass-panel">
+        
+        <!-- Seção Central -->
+        <div class="flex-1 flex flex-col justify-center">
+            
+            <!-- =====================================================================
+                 FOTO DE CAPA 16:9 COM CANTOS ARREDONDADOS E EFEITO 3D TILT
+                 INSTRUÇÃO: Substitua o link dentro de src="..." pela URL da sua foto.
+                 ===================================================================== -->
+            <div class="reveal-item delay-1 photo-tilt-wrapper mb-6">
+                <div id="tilt-card" class="photo-card-3d relative w-full aspect-video rounded-[22px] overflow-hidden border border-gold/30 shadow-[0_20px_45px_-12px_rgba(0,0,0,0.85)] bg-charcoal group">
+                    
+                    <!-- Imagem 16:9 (Troque o src pela sua foto horizontal) -->
+                    <img 
+                        id="profile-banner-img"
+                        src="1.jpg" 
+                        alt="Weverton Abreu - Consultoria Imobiliária"
+                        onerror="this.onerror=null; this.src='https://placehold.co/1280x720/12151C/D4AF37?text=Sua+Foto+16%3A9+Aqui';"
+                        class="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+
+                    <!-- Vinheta sutil nas bordas para profundidade cinematográfica -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-obsidian/10 to-transparent pointer-events-none"></div>
+                    
+                    <!-- Brilho dinâmico ao interagir -->
+                    <div class="photo-glare"></div>
+
+                    <!-- Selo discreto no canto inferior da imagem -->
+                    <div class="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian/75 backdrop-blur-md border border-white/10 text-[10px] uppercase tracking-[0.18em] text-gold-light font-medium">
+                            <!-- Ícone SVG Prédio/Arquitetura -->
+                            <svg class="w-3 h-3 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 21h18"/>
+                                <path d="M5 21V7l8-4v18"/>
+                                <path d="M19 21V11l-6-4"/>
+                                <path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/>
+                            </svg>
+                            Curadoria Imobiliária
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Identidade & Posicionamento -->
+            <section class="reveal-item delay-2 text-center px-1 mb-6">
+                <h1 class="font-serif text-[34px] leading-[1.1] font-semibold tracking-tight text-white">
+                    Weverton <span class="text-gold-gradient italic font-medium">Abreu</span>
+                </h1>
+                
+                <div class="flex items-center justify-center gap-2.5 mt-2">
+                    <span class="h-[1px] w-6 bg-gradient-to-r from-transparent to-gold/60"></span>
+                    <p class="text-xs uppercase tracking-[0.22em] text-gold-champagne font-medium">
+                        Negócios & Investimentos Imobiliários
+                    </p>
+                    <span class="h-[1px] w-6 bg-gradient-to-l from-transparent to-gold/60"></span>
+                </div>
+
+                <p class="mt-3.5 text-[13.5px] leading-relaxed text-slate-300/90 font-light max-w-[340px] mx-auto">
+                    Assessoria estratégica para encontrar o imóvel ideal para morar ou multiplicar seu patrimônio com segurança.
+                </p>
+            </section>
+
+            <!-- Pilares Interativos (Toque para personalizar a mensagem do WhatsApp) -->
+            <section class="reveal-item delay-3 mb-6">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400 text-center mb-2.5">
+                    Selecione seu objetivo <span class="text-gold/80">(opcional)</span>
+                </p>
+                <div class="grid grid-cols-3 gap-2" id="pillars-grid">
+                    <button type="button" data-topic="Comprar Imóvel" class="pillar-chip rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-slate-200 leading-tight">Moradia</span>
+                    </button>
+
+                    <button type="button" data-topic="Investimento & Lançamentos" class="pillar-chip rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+                            <polyline points="16 7 22 7 22 13"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-slate-200 leading-tight">Investir</span>
+                    </button>
+
+                    <button type="button" data-topic="Vender ou Avaliar Imóvel" class="pillar-chip rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
+                            <path d="M12 18V6"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-slate-200 leading-tight">Vender</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                 BOTÃO PRINCIPAL DE CONVERSÃO (WHATSAPP)
+                 INSTRUÇÃO: No script abaixo, altere o número "5598999999999" para o seu.
+                 ===================================================================== -->
+            <section class="reveal-item delay-4">
+                <a 
+                    id="whatsapp-btn"
+                    href="https://wa.me/5598999999999?text=Ol%C3%A1%2C%20Weverton!%20Vim%20pelo%20seu%20Instagram%20e%20gostaria%20de%20um%20atendimento%20exclusivo."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="whatsapp-cta group flex items-center justify-between w-full p-3.5 pr-4 rounded-[22px] text-left cursor-pointer"
+                >
+                    <div class="flex items-center gap-3.5">
+                        <!-- Ícone WhatsApp em Container Dourado/Esmeralda -->
+                        <div class="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-gold/20 border border-gold/40 text-emerald-400 group-hover:scale-105 transition-transform duration-300">
+                            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.184-1.359a9.927 9.927 0 0 0 4.847 1.258h.004c5.515 0 9.968-4.453 9.968-9.969 0-2.663-1.037-5.167-2.92-7.05A9.903 9.903 0 0 0 12.031 2zm5.822 14.289c-.246.693-1.432 1.326-1.992 1.409-.513.077-1.161.109-1.874-.118-.433-.138-.988-.322-1.701-.63-2.993-1.292-4.948-4.307-5.098-4.507-.149-.2-1.217-1.619-1.217-3.088 0-1.469.77-2.191 1.043-2.49.274-.299.597-.374.796-.374.199 0 .398.002.572.01.184.009.43-.07.673.513.249.598.846 2.067.921 2.217.075.149.124.324.025.523-.1.2-.149.324-.299.498-.149.174-.314.389-.448.523-.149.149-.305.311-.131.61.174.299.774 1.277 1.662 2.069 1.142 1.018 2.104 1.334 2.403 1.483.299.149.473.125.647-.075.174-.199.746-.871.945-1.17.199-.299.398-.249.672-.149.274.1 1.742.821 2.041.971.299.149.498.224.572.349.075.124.075.722-.171 1.415z"/>
+                            </svg>
+                        </div>
+
+                        <div>
+                            <span class="block text-[15px] font-semibold text-white tracking-wide group-hover:text-gold-light transition-colors">
+                                Falar no WhatsApp
+                            </span>
+                            <span id="whatsapp-subtitle" class="block text-[12px] text-slate-400 mt-0.5">
+                                Atendimento direto e personalizado
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Seta Magnética -->
+                    <div class="w-9 h-9 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-obsidian transition-all duration-300">
+                        <svg class="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14"/>
+                            <path d="m12 5 7 7-7 7"/>
+                        </svg>
+                    </div>
+                </a>
+            </section>
+
+        </div>
+
+        <!-- Rodapé Minimalista -->
+        <footer class="reveal-item delay-5 mt-8 pt-4 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500">
+            <span>© 2026 Weverton Abreu</span>
+            <span class="tracking-widest uppercase text-[10px] text-gold/70">Exclusividade & Confiança</span>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * CONFIGURAÇÃO RÁPIDA DO SEU WHATSAPP
+         * Coloque seu número com DDI (55) + DDD + Número (apenas dígitos)
+         */
+        const WHATSAPP_NUMBER = "5598982672165"; 
+        const DEFAULT_MESSAGE = "Olá, Weverton! Vim pelo seu Instagram e gostaria de um atendimento exclusivo.";
+
+        const whatsappBtn = document.getElementById('whatsapp-btn');
+        const whatsappSubtitle = document.getElementById('whatsapp-subtitle');
+        const pillarButtons = document.querySelectorAll('.pillar-chip');
+
+        // Atualiza o link do WhatsApp conforme o usuário seleciona um objetivo
+        function updateWhatsAppLink(topic = null) {
+            const text = topic 
+                ? `Olá, Weverton! Vim pelo seu Instagram e tenho interesse em: ${topic}.`
+                : DEFAULT_MESSAGE;
+            whatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+        }
+
+        // Inicializa link padrão
+        updateWhatsAppLink();
+
+        // Interação dos chips de objetivos imobiliários
+        pillarButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const isAlreadyActive = btn.classList.contains('active');
+                pillarButtons.forEach(b => b.classList.remove('active'));
+
+                if (!isAlreadyActive) {
+                    btn.classList.add('active');
+                    const topic = btn.getAttribute('data-topic');
+                    whatsappSubtitle.textContent = `Assunto: ${topic}`;
+                    whatsappSubtitle.classList.add('text-gold-light');
+                    updateWhatsAppLink(topic);
+                } else {
+                    whatsappSubtitle.textContent = 'Atendimento direto e personalizado';
+                    whatsappSubtitle.classList.remove('text-gold-light');
+                    updateWhatsAppLink(null);
+                }
+            });
+        });
+
+        // Efeito Ripple (onda dourada) ao clicar/tocar no botão do WhatsApp
+        whatsappBtn.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const ripple = document.createElement('span');
+            const size = Math.max(rect.width, rect.height);
+            const x = (e.clientX || rect.left + rect.width / 2) - rect.left - size / 2;
+            const y = (e.clientY || rect.top + rect.height / 2) - rect.top - size / 2;
+
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+            ripple.classList.add('ripple-wave');
+
+            this.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 650);
+        });
+
+        /**
+         * EFEITO 3D TILT INTERATIVO NA FOTO 16:9 (Mouse + Touch)
+         */
+        const tiltCard = document.getElementById('tilt-card');
+        const spotlight = document.getElementById('spotlight');
+
+        function handleTilt(clientX, clientY) {
+            const rect = tiltCard.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+
+            const rotateX = ((y - centerY) / centerY) * -7;
+            const rotateY = ((x - centerX) / centerX) * 7;
+
+            tiltCard.classList.add('is-tilting');
+            tiltCard.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+        }
+
+        function resetTilt() {
+            tiltCard.classList.remove('is-tilting');
+            tiltCard.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        }
+
+        // Eventos Mouse
+        tiltCard.addEventListener('mousemove', (e) => handleTilt(e.clientX, e.clientY));
+        tiltCard.addEventListener('mouseleave', resetTilt);
+
+        // Eventos Touch (Celular)
+        tiltCard.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handleTilt(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+        tiltCard.addEventListener('touchend', resetTilt);
+
+        // Atualiza posição da luz ambiente global
+        function updateSpotlight(x, y) {
+            document.documentElement.style.setProperty('--mouse-x', `${x}px`);
+            document.documentElement.style.setProperty('--mouse-y', `${y}px`);
+        }
+
+        window.addEventListener('mousemove', (e) => updateSpotlight(e.clientX, e.clientY));
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                updateSpotlight(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        /**
+         * CANVAS DE PARTÍCULAS DOURADAS SUTIS (LUXURY AMBIENT)
+         */
+        const canvas = document.getElementById('ambient-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class GoldParticle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 1.6 + 0.4;
+                this.speedY = -(Math.random() * 0.28 + 0.08);
+                this.speedX = (Math.random() - 0.5) * 0.15;
+                this.alpha = Math.random() * 0.45 + 0.1;
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                if (this.y < -10) {
+                    this.y = canvas.height + 10;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(212, 175, 55, ${this.alpha})`;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resizeCanvas();
+            const count = Math.min(38, Math.floor((canvas.width * canvas.height) / 18000));
+            particles = Array.from({ length: count }, () => new GoldParticle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', initParticles);
+        window.onload = function() {
+            initParticles();
+            animateParticles();
+        };
+    </script>
+</body>
+</html>
